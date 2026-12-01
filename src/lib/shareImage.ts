@@ -24,14 +24,25 @@ export async function downloadSvgAsPng(svgId: string, filename: string) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   URL.revokeObjectURL(url);
-  canvas.toBlob((blob) => {
-    if (!blob) return;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }, "image/png");
+  const blob: Blob | null = await new Promise((res) => canvas.toBlob((b) => res(b), "image/png"));
+  if (!blob) return;
+  // 手機：開啟分享選單，可直接選「儲存影像」存進相簿
+  try {
+    const file = new File([blob], filename, { type: "image/png" });
+    const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
+    if (navigator.maxTouchPoints > 0 && nav.canShare && nav.canShare({ files: [file] })) {
+      await navigator.share({ files: [file] });
+      return;
+    }
+  } catch (e) {
+    if ((e as Error)?.name === "AbortError") return; // 使用者自己關掉選單
+  }
+  // 電腦（或手機不支援時）：直接下載
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
