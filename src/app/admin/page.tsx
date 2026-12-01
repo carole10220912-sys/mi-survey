@@ -52,6 +52,16 @@ export default function Admin() {
     setRows([]);
   }
 
+  async function remove(r: Row) {
+    if (!window.confirm(`確定刪除「${r.name}」這筆紀錄嗎？刪除後無法復原。`)) return;
+    const { error } = await supabase.from("mi_responses").delete().eq("id", r.id);
+    if (error) {
+      setLoadErr("刪除失敗：" + error.message);
+      return;
+    }
+    setRows((prev) => prev.filter((x) => x.id !== r.id));
+  }
+
   if (!ready) return <div className="wrap"><p className="muted">載入中…</p></div>;
 
   if (!authed) {
@@ -96,7 +106,7 @@ export default function Admin() {
           <p className="muted">還沒有人填寫。</p>
         ) : (
           <table className="list">
-            <thead><tr><th>姓名</th><th>性別</th><th>年齡</th><th>版本</th><th>最強項</th><th>日期</th></tr></thead>
+            <thead><tr><th>姓名</th><th>性別</th><th>年齡</th><th>版本</th><th>最強項</th><th>日期</th><th></th></tr></thead>
             <tbody>
               {shown.map((r) => (
                 <tr key={r.id} className="row" onClick={() => router.push(`/admin/${r.id}`)}>
@@ -106,6 +116,13 @@ export default function Admin() {
                   <td><span className="tag">{VERSION_LABEL[r.version]}</span></td>
                   <td>{ranked(r.scores).slice(0, 2).map((d) => d.name).join("、")}</td>
                   <td>{fmt(r.created_at)}</td>
+                  <td>
+                    <button
+                      className="btn ghost"
+                      style={{ padding: "6px 12px", fontSize: 14 }}
+                      onClick={(e) => { e.stopPropagation(); remove(r); }}
+                    >刪除</button>
+                  </td>
                 </tr>
               ))}
             </tbody>
